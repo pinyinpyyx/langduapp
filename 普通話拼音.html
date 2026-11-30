@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>普通話古詩詞朗讀小課堂</title>
+  <!-- 引入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 引入 Google Fonts: Noto Sans TC 與 楷體支援 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    /* 宣紙暖色背景與楷書字體設定 */
+    body {
+      background-color: #FDFBF7;
+      background-image: radial-gradient(#E8E0D0 1px, transparent 1px);
+      background-size: 24px 24px;
+      font-family: 'Noto Sans TC', sans-serif;
+      color: #2D3748;
+    }
+
+    .poetry-font {
+      font-family: 'Kaiti TC', 'STKaiti', 'BiauKai', 'DFKai-SB', 'Noto Serif TC', serif;
+    }
+
+    /* Ruby 拼音排版優化 */
+    ruby {
+      ruby-align: center;
+      display: inline-flex;
+      flex-direction: column-reverse;
+      align-items: center;
+      margin: 0 2px;
+      vertical-align: bottom;
+    }
+
+    rt {
+      font-family: 'Noto Sans TC', Arial, sans-serif;
+      font-size: 0.42em;
+      font-weight: 600;
+      line-height: 1.2;
+      color: #5C6B73;
+      letter-spacing: 0.02em;
+      margin-bottom: 2px;
+      user-select: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    .hide-pinyin rt {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* 錄音呼吸燈動畫 */
+    @keyframes pulse-ring {
+      0% {
+        transform: scale(0.95);
+        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7);
+      }
+      70% {
+        transform: scale(1);
+        box-shadow: 0 0 0 14px rgba(239, 68, 68, 0);
+      }
+      100% {
+        transform: scale(0.95);
+        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0);
+      }
+    }
+
+    .recording-pulse {
+      animation: pulse-ring 1.6s infinite;
+    }
+
+    /* 聲波跳動動畫 */
+    @keyframes sound-bar {
+      0%, 100% { height: 6px; }
+      50% { height: 22px; }
+    }
+    .bar-1 { animation: sound-bar 0.7s infinite ease-in-out 0.1s; }
+    .bar-2 { animation: sound-bar 0.7s infinite ease-in-out 0.3s; }
+    .bar-3 { animation: sound-bar 0.7s infinite ease-in-out 0.5s; }
+    .bar-4 { animation: sound-bar 0.7s infinite ease-in-out 0.2s; }
+
+    /* 字詞狀態樣式 */
+    .char-box {
+      transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .char-correct {
+      background-color: #DCFCE7;
+      color: #15803D;
+      border-bottom: 3px solid #22C55E;
+    }
+    .char-correct rt {
+      color: #166534;
+    }
+    .char-wrong {
+      background-color: #FEE2E2;
+      color: #DC2626;
+      border: 2px dashed #EF4444;
+      cursor: pointer;
+    }
+    .char-wrong:hover {
+      transform: scale(1.12);
+      background-color: #FECACA;
+    }
+    .char-wrong rt {
+      color: #B91C1C;
+      font-weight: 800;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-amber-200">
+
+  <!-- 頂部導覽列 -->
+  <header class="bg-gradient-to-r from-emerald-700 via-teal-700 to-emerald-800 text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-5xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-amber-400 text-emerald-950 flex items-center justify-center font-black text-xl shadow-inner">
+          詩
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-wide">普通話古詩詞朗讀小課堂</h1>
+          <p class="text-xs text-emerald-100">聽一聽、讀一讀，爭當普通話朗讀小達人！</p>
+        </div>
+      </div>
+
+      <!-- 快捷開關區 -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- 顯示/隱藏拼音 -->
+        <button id="togglePinyinBtn" onclick="togglePinyin()" class="flex items-center gap-1.5 bg-white/15 hover:bg-white/25 active:scale-95 text-white px-3.5 py-2 rounded-xl text-sm font-medium transition backdrop-blur-sm border border-white/20">
+          <span id="pinyinIcon">👁️</span>
+          <span id="pinyinBtnText">隱藏拼音</span>
+        </button>
+
+        <!-- 老師上傳範讀音檔按鈕 -->
+        <label for="teacherAudioInput" class="cursor-pointer flex items-center gap-1.5 bg-amber-400 hover:bg-amber-300 active:scale-95 text-emerald-950 px-3.5 py-2 rounded-xl text-sm font-bold shadow transition" title="老師可上傳自己錄製的 MP3/WAV 示範音檔">
+          <span>🎙️</span>
+          <span class="hidden sm:inline">老師上傳範讀</span>
+          <span class="sm:hidden">上傳音檔</span>
+        </label>
+        <input type="file" id="teacherAudioInput" accept="audio/*" class="hidden" onchange="handleTeacherAudioUpload(event)" />
+      </div>
+    </div>
+  </header>
+
+  <!-- 全域訊息提示框 (取代 alert) -->
+  <div id="toastBox" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 hidden transition-all duration-300">
+    <div id="toastContent" class="px-5 py-3 rounded-2xl shadow-xl font-medium text-sm flex items-center gap-2 border"></div>
+  </div>
+
+  <!-- 主要內容區 -->
+  <main class="max-w-5xl w-full mx-auto px-4 py-6 flex-1 space-y-6">
+
+    <!-- 1. 詩詞選擇器 -->
+    <section aria-label="選擇古詩詞">
+      <div class="flex items-center justify-between mb-2.5">
+        <h2 class="text-sm font-bold text-stone-500 uppercase tracking-wider flex items-center gap-1.5">
+          <span>📚</span> 第一步：選擇要練習的古詩
+        </h2>
+        <span id="customAudioBadge" class="hidden text-xs bg-amber-100 text-amber-800 border border-amber-300 px-2.5 py-0.5 rounded-full font-semibold">
+          ✨ 已載入老師真人示範錄音
+        </span>
+      </div>
+      <div id="poemTabs" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        <!-- 由 JS 動態生成 4 首詩按鈕 -->
+      </div>
+    </section>
+
+    <!-- 2. 古詩文展示卡片（含拼音與評分高亮） -->
+    <section class="bg-white rounded-3xl shadow-lg border-2 border-stone-200/80 p-5 sm:p-8 relative overflow-hidden">
+      <!-- 裝飾角落 -->
+      <div class="absolute top-3 left-3 w-5 h-5 border-t-2 border-l-2 border-emerald-600/30 rounded-tl-lg pointer-events-none"></div>
+      <div class="absolute top-3 right-3 w-5 h-5 border-t-2 border-r-2 border-emerald-600/30 rounded-tr-lg pointer-events-none"></div>
+      <div class="absolute bottom-3 left-3 w-5 h-5 border-b-2 border-l-2 border-emerald-600/30 rounded-bl-lg pointer-events-none"></div>
+      <div class="absolute bottom-3 right-3 w-5 h-5 border-b-2 border-r-2 border-emerald-600/30 rounded-br-lg pointer-events-none"></div>
+
+      <!-- 頂部工具列：語速與範讀播放 -->
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-5 mb-6 border-b border-stone-100">
+        <div class="flex items-center gap-2">
+          <button id="playDemoBtn" onclick="togglePlayDemo()" class="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white px-5 py-2.5 rounded-2xl font-bold shadow-md shadow-emerald-600/20 transition text-base">
+            <span id="playDemoIcon">🔊</span>
+            <span id="playDemoText">聽普通話範讀</span>
+          </button>
+
+          <!-- 語速切換 -->
+          <div class="flex items-center bg-stone-100 p-1 rounded-xl border border-stone-200">
+            <button id="rateSlowBtn" onclick="setSpeechRate(0.72)" class="px-2.5 py-1 rounded-lg text-xs font-bold transition text-stone-600 hover:text-stone-900">
+              🐢 慢速跟讀
+            </button>
+            <button id="rateNormalBtn" onclick="setSpeechRate(0.95)" class="px-2.5 py-1 rounded-lg text-xs font-bold transition bg-white text-emerald-700 shadow-sm">
+              🐇 正常語速
+            </button>
+          </div>
+        </div>
+
+        <!-- 清除自訂音檔按鈕（僅在上傳後顯示） -->
+        <button id="clearCustomAudioBtn" onclick="clearTeacherAudio()" class="hidden text-xs text-stone-500 hover:text-red-600 underline">
+          恢復系統語音範讀
+        </button>
+      </div>
+
+      <!-- 古詩標題、作者與正文區 -->
+      <div id="poemDisplayArea" class="text-center space-y-6 py-2">
+        <!-- 標題與作者 -->
+        <div class="space-y-2">
+          <div id="poemTitleRuby" class="poetry-font text-3xl sm:text-4xl font-bold text-stone-800 tracking-wider"></div>
+          <div id="poemAuthorRuby" class="poetry-font text-lg sm:text-xl text-stone-500"></div>
+        </div>
+
+        <!-- 詩詞正文 -->
+        <div id="poemLinesContainer" class="poetry-font text-3xl sm:text-4xl md:text-[42px] leading-[2.3] sm:leading-[2.4] text-stone-900 tracking-wide space-y-2 sm:space-y-3 select-none">
+          <!-- 由 JS 渲染逐字 Ruby -->
+        </div>
+      </div>
+
+      <!-- 錯字點讀提示條（評分後若有錯字顯示） -->
+      <div id="wrongCharHint" class="hidden mt-6 bg-red-50 border border-red-200 rounded-2xl p-3 text-center text-sm text-red-700 font-medium">
+        💡 小提示：點擊上方<span class="font-bold underline mx-1">紅色虛線框</span>的字詞，可以單獨聽它的標準普通話發音喔！
+      </div>
+    </section>
+
+    <!-- 3. 錄音與語音辨識控制台 -->
+    <section class="bg-white rounded-3xl shadow-lg border-2 border-amber-200/80 p-5 sm:p-7">
+      <div class="flex flex-col items-center text-center space-y-4">
+        <h2 class="text-sm font-bold text-amber-700 uppercase tracking-wider flex items-center gap-1.5">
+          <span>🎤</span> 第二步：輪到小朋友大聲朗讀囉！
+        </h2>
+
+        <!-- 錄音主按鈕區 -->
+        <div class="flex flex-wrap items-center justify-center gap-4">
+          <button id="recordBtn" onclick="toggleRecording()" class="flex items-center gap-3 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 active:scale-95 text-white px-7 py-4 rounded-full font-extrabold text-lg sm:text-xl shadow-lg shadow-orange-500/30 transition">
+            <span id="recordBtnIcon" class="text-2xl">🎙️</span>
+            <span id="recordBtnText">開始朗讀錄音</span>
+          </button>
+
+          <!-- 學生回放自己的錄音按鈕 -->
+          <button id="playStudentAudioBtn" onclick="playStudentRecording()" class="hidden items-center gap-2 bg-sky-100 hover:bg-sky-200 active:scale-95 text-sky-800 border border-sky-300 px-5 py-3.5 rounded-full font-bold text-base transition">
+            <span>🎧</span>
+            <span id="playStudentAudioText">聽聽我的錄音</span>
+          </button>
+
+          <!-- 重新練習按鈕 -->
+          <button id="resetBtn" onclick="resetPractice()" class="hidden items-center gap-1.5 bg-stone-100 hover:bg-stone-200 active:scale-95 text-stone-700 px-4 py-3.5 rounded-full font-bold text-sm transition">
+            <span>🔄</span>
+            <span>重新練習</span>
+          </button>
+        </div>
+
+        <!-- 錄音中即時動態與即時辨識文字框 -->
+        <div id="recordingStatusBox" class="hidden w-full max-w-2xl bg-red-50/90 border-2 border-red-200 rounded-2xl p-4 space-y-2">
+          <div class="flex items-center justify-center gap-2 text-red-600 font-bold text-sm">
+            <div class="flex items-end gap-1 h-6">
+              <span class="w-1 bg-red-500 rounded-full bar-1"></span>
+              <span class="w-1 bg-red-500 rounded-full bar-2"></span>
+              <span class="w-1 bg-red-500 rounded-full bar-3"></span>
+              <span class="w-1 bg-red-500 rounded-full bar-4"></span>
+            </div>
+            <span>正在聆聽小朋友朗讀中... 讀完請按「停止並打分」</span>
+          </div>
+          <div class="bg-white rounded-xl p-3 min-h-[52px] text-lg text-stone-700 font-medium border border-red-100 shadow-inner">
+            <span id="liveTranscriptText" class="text-stone-400">請對著麥克風大聲讀出古詩...</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. 評分成績單卡片（完成錄音後顯示） -->
+    <section id="resultSection" class="hidden bg-gradient-to-br from-emerald-50 via-white to-amber-50 rounded-3xl shadow-xl border-2 border-emerald-300 p-6 sm:p-8 transition-all">
+      <div class="flex flex-col md:flex-row items-center justify-between gap-6">
+        <!-- 左側：分數圓環與星星 -->
+        <div class="flex items-center gap-5">
+          <div class="w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-white border-4 border-emerald-500 shadow-lg flex flex-col items-center justify-center shrink-0">
+            <span class="text-xs font-bold text-stone-400">朗讀得分</span>
+            <div class="flex items-baseline">
+              <span id="scoreNumber" class="text-4xl sm:text-5xl font-black text-emerald-600">100</span>
+              <span class="text-sm font-bold text-emerald-600 ml-0.5">分</span>
+            </div>
+          </div>
+
+          <div class="space-y-1.5">
+            <div id="starRating" class="text-2xl sm:text-3xl tracking-widest">⭐⭐⭐</div>
+            <h3 id="teacherCommentTitle" class="text-xl sm:text-2xl font-extrabold text-stone-800">太棒了！普通話小達人！</h3>
+            <p id="teacherCommentDetail" class="text-sm sm:text-base text-stone-600"></p>
+          </div>
+        </div>
+
+        <!-- 右側：辨識內容對照 -->
+        <div class="w-full md:w-auto md:max-w-xs bg-white/80 rounded-2xl p-4 border border-stone-200 text-left space-y-1.5">
+          <div class="text-xs font-bold text-stone-400 flex items-center justify-between">
+            <span>系統聽到的內容：</span>
+            <span id="accuracyRatioBadge" class="text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full"></span>
+          </div>
+          <p id="finalRecognizedText" class="text-sm text-stone-700 leading-relaxed break-words font-medium"></p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 底部老師使用小提示 -->
+  <footer class="max-w-5xl w-full mx-auto px-4 py-6 mt-4">
+    <div class="bg-stone-100/90 border border-stone-200 rounded-2xl p-4 text-xs sm:text-sm text-stone-600 space-y-1.5">
+      <div class="font-bold text-stone-700 flex items-center gap-1.5">
+        <span>👩‍🏫</span> 老師課堂使用小提示：
+      </div>
+      <ul class="list-disc list-inside space-y-1 text-stone-500">
+        <li><strong>瀏覽器建議：</strong>請使用電腦版 <strong>Google Chrome</strong> 或 <strong>Microsoft Edge</strong> 瀏覽器開啟，語音辨識最穩定（首次點擊錄音時，請在瀏覽器上方點選「允許」使用麥克風）。</li>
+        <li><strong>繁簡自動相容：</strong>系統已內建繁簡體智能比對引擎，小朋友無論讀出題目或直接朗讀正文，系統都能自動精準對齊，不會誤扣分。</li>
+        <li><strong>老師真人範讀：</strong>點擊右上角「老師上傳範讀」，可隨時匯入您事先錄製的 MP3/M4A 音檔取代系統語音，讓小朋友聽老師最親切的聲音跟讀！</li>
+      </ul>
+    </div>
+  </footer>
+
+  <!-- 隱藏的音訊播放器（用於老師上傳音檔 & 學生錄音回放） -->
+  <audio id="teacherAudioPlayer" class="hidden"></audio>
+  <audio id="studentAudioPlayer" class="hidden"></audio>
+
+  <script>
+    /**
+     * =========================================================================
+     * 1. 古詩詞資料庫（嚴格依照老師提供的繁體字與精準拼音建立）
+     * =========================================================================
+     */
+    const POEMS_DB = [
+      {
+        id: 'jiangnan',
+        title: [
+          { char: '江', pinyin: 'jiāng' },
+          { char: '南', pinyin: 'nán' }
+        ],
+        author: [
+          { char: '佚', pinyin: 'yì' },
+          { char: '名', pinyin: 'míng' }
+        ],
+        // TTS 優化文本：將「蓮葉間」的「間(jiān)」替換為同音「肩」，避免 TTS 誤讀為第四聲 jiàn
+        ttsOverrideText: '江南，佚名。江南可採蓮，蓮葉何田田，魚戲蓮葉肩。魚戲蓮葉東，魚戲蓮葉西，魚戲蓮葉南，魚戲蓮葉北。',
+        lines: [
+          [
+            { char: '江', pinyin: 'jiāng' }, { char: '南', pinyin: 'nán' }, { char: '可', pinyin: 'kě' }, { char: '採', pinyin: 'cǎi' }, { char: '蓮', pinyin: 'lián' }, { char: '，', isPunct: true },
+            { char: '蓮', pinyin: 'lián' }, { char: '葉', pinyin: 'yè' }, { char: '何', pinyin: 'hé' }, { char: '田', pinyin: 'tián' }, { char: '田', pinyin: 'tián' }, { char: '，', isPunct: true }
+          ],
+          [
+            { char: '魚', pinyin: 'yú' }, { char: '戲', pinyin: 'xì' }, { char: '蓮', pinyin: 'lián' }, { char: '葉', pinyin: 'yè' }, { char: '間', pinyin: 'jiān', ttsChar: '肩' }, { char: '。', isPunct: true },
+            { char: '魚', pinyin: 'yú' }, { char: '戲', pinyin: 'xì' }, { char: '蓮', pinyin: 'lián' }, { char: '葉', pinyin: 'yè' }, { char: '東', pinyin: 'dōng' }, { char: '，', isPunct: true }
+          ],
+          [
+            { char: '魚', pinyin: 'yú' }, { char: '戲', pinyin: 'xì' }, { char: '蓮', pinyin: 'lián' }, { char: '葉', pinyin: 'yè' }, { char: '西', pinyin: 'xī' }, { char: '，', isPunct: true },
+            { char: '魚', pinyin: 'yú' }, { char: '戲', pinyin: 'xì' }, { char: '蓮', pinyin: 'lián' }, { char: '葉', pinyin: 'yè' }, { char: '南', pinyin: 'nán' }, { char: '，', isPunct: true }
+          ],
+          [
+            { char: '魚', pinyin: 'yú' }, { char: '戲', pinyin: 'xì' }, { char: '蓮', pinyin: 'lián' }, { char: '葉', pinyin: 'yè' }, { char: '北', pinyin: 'běi' }, { char: '。', isPunct: true }
+          ]
+        ]
+      },
+      {
+        id: 'qibushi',
+        title: [
+          { char: '七', pinyin: 'qī' },
+          { char: '步', pinyin: 'bù' },
+          { char: '詩', pinyin: 'shī' }
+        ],
+        author: [
+          { char: '曹', pinyin: 'cáo' },
+          { char: '植', pinyin: 'zhí' }
+        ],
+        // TTS 優化文本：「以為汁」的「為(wéi)」替換為「圍」，避免 TTS 誤讀為第四聲 wèi
+        ttsOverrideText: '七步詩，曹植。煮豆持作羹，漉菽以圍汁。萁在釜下燃，豆在釜中泣。本自同根生，相煎何太急？',
+        lines: [
+          [
+            { char: '煮', pinyin: 'zhǔ' }, { char: '豆', pinyin: 'dòu' }, { char: '持', pinyin: 'chí' }, { char: '作', pinyin: 'zuò' }, { char: '羹', pinyin: 'gēng' }, { char: '，', isPunct: true },
+            { char: '漉', pinyin: 'lū' }, { char: '菽', pinyin: 'shū' }, { char: '以', pinyin: 'yǐ' }, { char: '為', pinyin: 'wéi', ttsChar: '圍' }, { char: '汁', pinyin: 'zhī' }, { char: '。', isPunct: true }
+          ],
+          [
+            { char: '萁', pinyin: 'qí' }, { char: '在', pinyin: 'zài' }, { char: '釜', pinyin: 'fǔ' }, { char: '下', pinyin: 'xià' }, { char: '燃', pinyin: 'rán' }, { char: '，', isPunct: true },
+            { char: '豆', pinyin: 'dòu' }, { char: '在', pinyin: 'zài' }, { char: '釜', pinyin: 'fǔ' }, { char: '中', pinyin: 'zhōng' }, { char: '泣', pinyin: 'qì' }, { char: '。', isPunct: true }
+          ],
+          [
+            { char: '本', pinyin: 'běn' }, { char: '自', pinyin: 'zì' }, { char: '同', pinyin: 'tóng' }, { char: '根', pinyin: 'gēn' }, { char: '生', pinyin: 'shēng' }, { char: '，', isPunct: true },
+            { char: '相', pinyin: 'xiāng' }, { char: '煎', pinyin: 'jiān' }, { char: '何', pinyin: 'hé' }, { char: '太', pinyin: 'tài' }, { char: '急', pinyin: 'jí' }, { char: '？', isPunct: true }
+          ]
+        ]
+      },
+      {
+        id: 'chunxiao',
+        title: [
+          { char: '春', pinyin: 'chūn' },
+          { char: '曉', pinyin: 'xiǎo' }
+        ],
+        author: [
+          { char: '孟', pinyin: 'mèng' },
+          { char: '浩', pinyin: 'hào' },
+          { char: '然', pinyin: 'rán' }
+        ],
+        ttsOverrideText: '春曉，孟浩然。春眠不覺曉，處處聞啼鳥。夜來風雨聲，花落知多少。',
+        lines: [
+          [
+            { char: '春', pinyin: 'chūn' }, { char: '眠', pinyin: 'mián' }, { char: '不', pinyin: 'bù' }, { char: '覺', pinyin: 'jué' }, { char: '曉', pinyin: 'xiǎo' }, { char: '，', isPunct: true },
+            { char: '處', pinyin: 'chù' }, { char: '處', pinyin: 'chù' }, { char: '聞', pinyin: 'wén' }, { char: '啼', pinyin: 'tí' }, { char: '鳥', pinyin: 'niǎo' }, { char: '。', isPunct: true }
+          ],
+          [
+            { char: '夜', pinyin: 'yè' }, { char: '來', pinyin: 'lái' }, { char: '風', pinyin: 'fēng' }, { char: '雨', pinyin: 'yǔ' }, { char: '聲', pinyin: 'shēng' }, { char: '，', isPunct: true },
+            { char: '花', pinyin: 'huā' }, { char: '落', pinyin: 'luò' }, { char: '知', pinyin: 'zhī' }, { char: '多', pinyin: 'duō' }, { char: '少', pinyin: 'shǎo' }, { char: '。', isPunct: true }
+          ]
+        ]
+      },
+      {
+        id: 'guyuancao',
+        title: [
+          { char: '賦', pinyin: 'fù' },
+          { char: '得', pinyin: 'dé' },
+          { char: '古', pinyin: 'gǔ' },
+          { char: '原', pinyin: 'yuán' },
+          { char: '草', pinyin: 'cǎo' },
+          { char: '送', pinyin: 'sòng' },
+          { char: '別', pinyin: 'biè' }
+        ],
+        author: [
+          { char: '白', pinyin: 'bái' },
+          { char: '居', pinyin: 'jū' },
+          { char: '易', pinyin: 'yì' }
+        ],
+        // 「賦得」的「得(dé)」用「德」引導 TTS 讀第二聲
+        ttsOverrideText: '賦德古原草送別，白居易。離離原上草，一歲一枯榮。野火燒不盡，春風吹又生。遠芳侵古道，晴翠接荒城。又送王孫去，萋萋滿別情。',
+        lines: [
+          [
+            { char: '離', pinyin: 'lí' }, { char: '離', pinyin: 'lí' }, { char: '原', pinyin: 'yuán' }, { char: '上', pinyin: 'shàng' }, { char: '草', pinyin: 'cǎo' }, { char: '，', isPunct: true },
+            { char: '一', pinyin: 'yī' }, { char: '歲', pinyin: 'suì' }, { char: '一', pinyin: 'yī' }, { char: '枯', pinyin: 'kū' }, { char: '榮', pinyin: 'róng' }, { char: '。', isPunct: true }
+          ],
+          [
+            { char: '野', pinyin: 'yě' }, { char: '火', pinyin: 'huǒ' }, { char: '燒', pinyin: 'shāo' }, { char: '不', pinyin: 'bù' }, { char: '盡', pinyin: 'jìn' }, { char: '，', isPunct: true },
+            { char: '春', pinyin: 'chūn' }, { char: '風', pinyin: 'fēng' }, { char: '吹', pinyin: 'chuī' }, { char: '又', pinyin: 'yòu' }, { char: '生', pinyin: 'shēng' }, { char: '。', isPunct: true }
+          ],
+          [
+            { char: '遠', pinyin: 'yuàn' }, { char: '芳', pinyin: 'fāng' }, { char: '侵', pinyin: 'qīn' }, { char: '古', pinyin: 'gǔ' }, { char: '道', pinyin: 'dào' }, { char: '，', isPunct: true },
+            { char: '晴', pinyin: 'qíng' }, { char: '翠', pinyin: 'cuì' }, { char: '接', pinyin: 'jiē' }, { char: '荒', pinyin: 'huāng' }, { char: '城', pinyin: 'chéng' }, { char: '。', isPunct: true }
+          ],
+          [
+            { char: '又', pinyin: 'yòu' }, { char: '送', pinyin: 'sòng' }, { char: '王', pinyin: 'wáng' }, { char: '孫', pinyin: 'sūn' }, { char: '去', pinyin: 'qù' }, { char: '，', isPunct: true },
+            { char: '萋', pinyin: 'qī' }, { char: '萋', pinyin: 'qī' }, { char: '滿', pinyin: 'mǎn' }, { char: '別', pinyin: 'bié' }, { char: '情', pinyin: 'qíng' }, { char: '。', isPunct: true }
+          ]
+        ]
+      }
+    ];
+
+    /**
+     * =========================================================================
+     * 2. 繁簡體對照表（完整涵蓋四首詩及常見辨識字元，確保零誤判）
+     * =========================================================================
+     */
+    const TRAD_TO_SIMP = {
+      '採': '采', '蓮': '莲', '葉': '叶', '魚': '鱼', '戲': '戏', '間': '间', '東': '东',
+      '詩': '诗', '為': '为', '燒': '烧', '盡': '尽', '風': '风', '遠': '远', '離': '离',
+      '歲': '岁', '榮': '荣', '聲': '声', '覺': '觉', '曉': '晓', '處': '处', '聞': '闻',
+      '鳥': '鸟', '賦': '赋', '別': '别', '來': '来', '孫': '孙', '滿': '满', '無': '无',
+      '雲': '云', '山': '山', '水': '水', '春': '春', '花': '花', '草': '草', '原': '原',
+      '一': '一', '七': '七', '江': '江', '南': '南', '北': '北', '西': '西', '田': '田',
+      '何': '何', '可': '可', '名': '名', '佚': '佚', '煮': '煮', '豆': '豆', '持': '持',
+      '作': '作', '羹': '羹', '漉': '漉', '菽': '菽', '以': '以', '汁': '汁', '萁': '萁',
+      '在': '在', '釜': '釜', '下': '下', '燃': '燃', '中': '中', '泣': '泣', '本': '本',
+      '自': '自', '同': '同', '根': '根', '生': '生', '相': '相', '煎': '煎', '太': '太',
+      '急': '急', '曹': '曹', '植': '植', '眠': '眠', '不': '不', '啼': '啼', '夜': '夜',
+      '雨': '雨', '落': '落', '知': '知', '多': '多', '少': '少', '孟': '孟', '浩': '浩',
+      '然': '然', '得': '得', '古': '古', '送': '送', '白': '白', '居': '居', '易': '易',
+      '上': '上', '枯': '枯', '野': '野', '火': '火', '吹': '吹', '又': '又', '芳': '芳',
+      '侵': '侵', '道': '道', '晴': '晴', '翠': '翠', '接': '接', '荒': '荒', '城': '城',
+      '王': '王', '去': '去', '萋': '萋', '情': '情', '步': '步'
+    };
+
+    // 反向映射（簡體 -> 繁體，用於即時顯示小朋友說出的繁體字）
+    const SIMP_TO_TRAD = {};
+    Object.keys(TRAD_TO_SIMP).forEach(trad => {
+      SIMP_TO_TRAD[TRAD_TO_SIMP[trad]] = trad;
+    });
+
+    function toSimplified(str) {
+      return str.split('').map(c => TRAD_TO_SIMP[c] || c).join('');
+    }
+
+    function toTraditional(str) {
+      return str.split('').map(c => SIMP_TO_TRAD[c] || c).join('');
+    }
+
+    // 去除所有標點與空白，僅保留中文字元
+    function cleanChineseOnly(str) {
+      return str.replace(/[^\u4e00-\u9fa5]/g, '');
+    }
+
+    /**
+     * =========================================================================
+     * 3. 全域狀態管理
+     * =========================================================================
+     */
+    let currentPoemIndex = 0;
+    let showPinyin = true;
+    let speechRate = 0.95; // 預設正常語速
+    let isPlayingDemo = false;
+    let customAudioUrl = null; // 老師上傳的自訂範讀音檔
+
+    // 錄音與辨識狀態
+    let isRecording = false;
+    let recognition = null;
+    let finalTranscript = '';
+    let interimTranscript = '';
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let studentAudioUrl = null;
+
+    /**
+     * =========================================================================
+     * 4. 初始化與介面渲染
+     * =========================================================================
+     */
+    window.addEventListener('DOMContentLoaded', () => {
+      renderPoemTabs();
+      selectPoem(0);
+      initSpeechRecognition();
+    });
+
+    function showToast(message, type = 'info') {
+      const box = document.getElementById('toastBox');
+      const content = document.getElementById('toastContent');
+      content.textContent = message;
+
+      content.className = 'px-5 py-3 rounded-2xl shadow-xl font-bold text-sm flex items-center gap-2 border ';
+      if (type === 'error') {
+        content.className += 'bg-red-50 text-red-700 border-red-200';
+      } else if (type === 'success') {
+        content.className += 'bg-emerald-50 text-emerald-800 border-emerald-200';
+      } else {
+        content.className += 'bg-amber-50 text-amber-800 border-amber-200';
+      }
+
+      box.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        box.classList.add('hidden');
+      }, 3600);
+    }
+
+    function renderPoemTabs() {
+      const container = document.getElementById('poemTabs');
+      container.innerHTML = '';
+
+      POEMS_DB.forEach((poem, idx) => {
+        const titleStr = poem.title.map(t => t.char).join('');
+        const authorStr = poem.author.map(a => a.char).join('');
+        const isActive = idx === currentPoemIndex;
+
+        const btn = document.createElement('button');
+        btn.onclick = () => selectPoem(idx);
+        btn.className = `p-3 rounded-2xl text-left transition border-2 flex flex-col justify-between ${
+          isActive
+            ? 'bg-emerald-600 text-white border-emerald-700 shadow-md shadow-emerald-600/20 scale-[1.02]'
+            : 'bg-white hover:bg-emerald-50/70 text-stone-700 border-stone-200'
+        }`;
+
+        btn.innerHTML = `
+          <span class="font-bold text-base sm:text-lg truncate w-full">《${titleStr}》</span>
+          <span class="text-xs mt-1 ${isActive ? 'text-emerald-100' : 'text-stone-400'}">${authorStr}</span>
+        `;
+        container.appendChild(btn);
+      });
+    }
+
+    function selectPoem(index) {
+      if (isRecording) {
+        stopRecording();
+      }
+      stopDemoAudio();
+
+      currentPoemIndex = index;
+      renderPoemTabs();
+      renderPoemContent();
+      resetPractice(false);
+    }
+
+    function renderPoemContent(charResults = null) {
+      const poem = POEMS_DB[currentPoemIndex];
+
+      // 渲染標題
+      const titleEl = document.getElementById('poemTitleRuby');
+      titleEl.innerHTML = poem.title
+        .map(item => `<ruby>${item.char}<rt>${item.pinyin}</rt></ruby>`)
+        .join('');
+
+      // 渲染作者
+      const authorEl = document.getElementById('poemAuthorRuby');
+      authorEl.innerHTML = poem.author
+        .map(item => `<ruby>${item.char}<rt>${item.pinyin}</rt></ruby>`)
+        .join('');
+
+      // 渲染正文逐行
+      const linesContainer = document.getElementById('poemLinesContainer');
+      linesContainer.innerHTML = '';
+
+      let bodyCharIndex = 0;
+
+      poem.lines.forEach(line => {
+        const lineDiv = document.createElement('div');
+        lineDiv.className = 'flex flex-wrap items-end justify-center gap-x-0.5 sm:gap-x-1';
+
+        line.forEach(item => {
+          if (item.isPunct) {
+            const punctSpan = document.createElement('span');
+            punctSpan.className = 'text-stone-400 mx-0.5 sm:mx-1 self-end pb-1';
+            punctSpan.textContent = item.char;
+            lineDiv.appendChild(punctSpan);
+          } else {
+            const currentIdx = bodyCharIndex++;
+            const span = document.createElement('span');
+            span.className = 'char-box inline-block px-1 sm:px-1.5 pt-1 pb-0.5 rounded-xl';
+
+            // 若有評分結果，套用綠色或紅色樣式
+            if (charResults && charResults[currentIdx] !== undefined) {
+              if (charResults[currentIdx]) {
+                span.classList.add('char-correct');
+              } else {
+                span.classList.add('char-wrong');
+                span.title = `點擊聽「${item.char} (${item.pinyin})」的標準發音`;
+                span.onclick = () => speakSingleChar(item.ttsChar || item.char, item.char, item.pinyin);
+              }
+            }
+
+            span.innerHTML = `<ruby>${item.char}<rt>${item.pinyin}</rt></ruby>`;
+            lineDiv.appendChild(span);
+          }
+        });
+
+        linesContainer.appendChild(lineDiv);
+      });
+    }
+
+    function togglePinyin() {
+      showPinyin = !showPinyin;
+      const displayArea = document.getElementById('poemDisplayArea');
+      const btnText = document.getElementById('pinyinBtnText');
+      const icon = document.getElementById('pinyinIcon');
+
+      if (showPinyin) {
+        displayArea.classList.remove('hide-pinyin');
+        btnText.textContent = '隱藏拼音';
+        icon.textContent = '👁️';
+      } else {
+        displayArea.classList.add('hide-pinyin');
+        btnText.textContent = '顯示拼音';
+        icon.textContent = '🙈';
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 5. 普通話範讀播放（支援 TTS 多音字優化 + 老師自訂上傳音檔）
+     * =========================================================================
+     */
+    function setSpeechRate(rate) {
+      speechRate = rate;
+      const slowBtn = document.getElementById('rateSlowBtn');
+      const normalBtn = document.getElementById('rateNormalBtn');
+
+      if (rate < 0.85) {
+        slowBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-bold transition bg-white text-emerald-700 shadow-sm';
+        normalBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-bold transition text-stone-600 hover:text-stone-900';
+      } else {
+        normalBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-bold transition bg-white text-emerald-700 shadow-sm';
+        slowBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-bold transition text-stone-600 hover:text-stone-900';
+      }
+
+      // 若正在播放老師自訂音檔，同步調整播放速度
+      const teacherPlayer = document.getElementById('teacherAudioPlayer');
+      if (teacherPlayer && customAudioUrl) {
+        teacherPlayer.playbackRate = rate;
+      }
+    }
+
+    function togglePlayDemo() {
+      if (isPlayingDemo) {
+        stopDemoAudio();
+      } else {
+        playDemoAudio();
+      }
+    }
+
+    function playDemoAudio() {
+      if (isRecording) {
+        showToast('請先停止錄音再播放範讀喔！', 'info');
+        return;
+      }
+
+      stopDemoAudio();
+      const btnText = document.getElementById('playDemoText');
+      const btnIcon = document.getElementById('playDemoIcon');
+
+      // 優先使用老師上傳的真人音檔
+      if (customAudioUrl) {
+        const player = document.getElementById('teacherAudioPlayer');
+        player.src = customAudioUrl;
+        player.playbackRate = speechRate;
+        player.onended = () => stopDemoAudio();
+        player.play().then(() => {
+          isPlayingDemo = true;
+          btnText.textContent = '停止播放';
+          btnIcon.textContent = '⏹️';
+        }).catch(() => {
+          showToast('音檔播放失敗，請重新上傳試試看。', 'error');
+        });
+        return;
+      }
+
+      // 使用瀏覽器內建普通話語音合成 (zh-CN)
+      if (!('speechSynthesis' in window)) {
+        showToast('您的瀏覽器不支援語音朗讀功能，建議使用 Chrome 或 Edge。', 'error');
+        return;
+      }
+
+      const poem = POEMS_DB[currentPoemIndex];
+      const utterance = new SpeechSynthesisUtterance(poem.ttsOverrideText);
+      utterance.lang = 'zh-CN';
+      utterance.rate = speechRate;
+      utterance.pitch = 1.05;
+
+      // 嘗試挑選較自然的普通話語音
+      const voices = window.speechSynthesis.getVoices();
+      const zhVoice = voices.find(v => v.lang === 'zh-CN' && (v.name.includes('Xiaoxiao') || v.name.includes('Tingting') || v.name.includes('Google')))
+                   || voices.find(v => v.lang.includes('zh-CN') || v.lang.includes('cmn'));
+      if (zhVoice) {
+        utterance.voice = zhVoice;
+      }
+
+      utterance.onstart = () => {
+        isPlayingDemo = true;
+        btnText.textContent = '停止範讀';
+        btnIcon.textContent = '⏹️';
+      };
+
+      utterance.onend = () => {
+        stopDemoAudio();
+      };
+
+      utterance.onerror = () => {
+        stopDemoAudio();
+      };
+
+      window.speechSynthesis.speak(utterance);
+    }
+
+    function stopDemoAudio() {
+      isPlayingDemo = false;
+      const btnText = document.getElementById('playDemoText');
+      const btnIcon = document.getElementById('playDemoIcon');
+      if (btnText) btnText.textContent = '聽普通話範讀';
+      if (btnIcon) btnIcon.textContent = '🔊';
+
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+      const player = document.getElementById('teacherAudioPlayer');
+      if (player) {
+        player.pause();
+        player.currentTime = 0;
+      }
+    }
+
+    // 單字點讀功能（點擊錯字時觸發）
+    function speakSingleChar(ttsChar, displayChar, pinyin) {
+      stopDemoAudio();
+      showToast(`標準發音：「${displayChar}」 (${pinyin})`, 'info');
+
+      if (!('speechSynthesis' in window)) return;
+      const utterance = new SpeechSynthesisUtterance(ttsChar);
+      utterance.lang = 'zh-CN';
+      utterance.rate = 0.75;
+      window.speechSynthesis.speak(utterance);
+    }
+
+    // 老師上傳自訂音檔處理
+    function handleTeacherAudioUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      if (customAudioUrl) {
+        URL.revokeObjectURL(customAudioUrl);
+      }
+      customAudioUrl = URL.createObjectURL(file);
+
+      document.getElementById('customAudioBadge').classList.remove('hidden');
+      document.getElementById('clearCustomAudioBtn').classList.remove('hidden');
+      showToast(`已成功載入音檔：${file.name}`, 'success');
+    }
+
+    function clearTeacherAudio() {
+      if (customAudioUrl) {
+        URL.revokeObjectURL(customAudioUrl);
+        customAudioUrl = null;
+      }
+      document.getElementById('teacherAudioInput').value = '';
+      document.getElementById('customAudioBadge').classList.add('hidden');
+      document.getElementById('clearCustomAudioBtn').classList.add('hidden');
+      showToast('已恢復為系統普通話語音範讀', 'info');
+    }
+
+    /**
+     * =========================================================================
+     * 6. 語音辨識 (Web Speech API) 與真實錄音 (MediaRecorder)
+     * =========================================================================
+     */
+    function initSpeechRecognition() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        showToast('提醒：此瀏覽器不支援自動語音辨識，請改用電腦版 Chrome 或 Edge。', 'error');
+        return;
+      }
+
+      recognition = new SpeechRecognition();
+      recognition.lang = 'zh-CN'; // 辨識普通話
+      recognition.continuous = true;
+      recognition.interimResults = true;
+
+      recognition.onresult = (event) => {
+        let interim = '';
+        for (let i = event.resultIndex; i < event.results.length; ++i) {
+          if (event.results[i].isFinal) {
+            finalTranscript += event.results[i][0].transcript;
+          } else {
+            interim += event.results[i][0].transcript;
+          }
+        }
+        interimTranscript = interim;
+
+        // 即時轉換成親切的繁體字顯示在畫面上
+        const combinedDisplay = toTraditional(finalTranscript + interimTranscript);
+        const liveEl = document.getElementById('liveTranscriptText');
+        if (combinedDisplay.trim()) {
+          liveEl.textContent = combinedDisplay;
+          liveEl.classList.remove('text-stone-400');
+          liveEl.classList.add('text-stone-800');
+        }
+      };
+
+      recognition.onerror = (event) => {
+        if (event.error === 'not-allowed') {
+          showToast('無法使用麥克風！請在瀏覽器網址列左側允許麥克風權限。', 'error');
+          stopRecording(false);
+        } else if (event.error !== 'no-speech' && event.error !== 'aborted') {
+          console.warn('Speech recognition error:', event.error);
+        }
+      };
+
+      recognition.onend = () => {
+        // 若使用者尚未手動按停止，自動重啟辨識避免長詩中斷
+        if (isRecording) {
+          try {
+            recognition.start();
+          } catch (e) {}
+        }
+      };
+    }
+
+    async function toggleRecording() {
+      if (isRecording) {
+        stopRecording(true);
+      } else {
+        await startRecording();
+      }
+    }
+
+    async function startRecording() {
+      if (!recognition) {
+        showToast('您的瀏覽器不支援語音辨識，請使用 Chrome 或 Edge 瀏覽器。', 'error');
+        return;
+      }
+
+      stopDemoAudio();
+      renderPoemContent(null); // 清除上次標記
+      document.getElementById('resultSection').classList.add('hidden');
+      document.getElementById('wrongCharHint').classList.add('hidden');
+
+      finalTranscript = '';
+      interimTranscript = '';
+      audioChunks = [];
+
+      // 啟動 MediaRecorder 錄下學生原聲以便回放
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        mediaRecorder = new MediaRecorder(stream);
+        mediaRecorder.ondataavailable = (e) => {
+          if (e.data.size > 0) audioChunks.push(e.data);
+        };
+        mediaRecorder.onstop = () => {
+          if (audioChunks.length > 0) {
+            if (studentAudioUrl) URL.revokeObjectURL(studentAudioUrl);
+            const blob = new Blob(audioChunks, { type: 'audio/webm' });
+            studentAudioUrl = URL.createObjectURL(blob);
+            const playBtn = document.getElementById('playStudentAudioBtn');
+            playBtn.classList.remove('hidden');
+            playBtn.classList.add('flex');
+          }
+          // 釋放麥克風軌道
+          stream.getTracks().forEach(track => track.stop());
+        };
+        mediaRecorder.start();
+      } catch (err) {
+        showToast('無法開啟麥克風，請確認設備已連接並允許權限。', 'error');
+        return;
+      }
+
+      // 啟動語音辨識
+      try {
+        isRecording = true;
+        recognition.start();
+      } catch (e) {
+        console.warn(e);
+      }
+
+      // 更新 UI 為錄音中狀態
+      const recordBtn = document.getElementById('recordBtn');
+      recordBtn.className = 'flex items-center gap-3 bg-red-600 hover:bg-red-500 active:scale-95 text-white px-7 py-4 rounded-full font-extrabold text-lg sm:text-xl shadow-lg recording-pulse transition';
+      document.getElementById('recordBtnIcon').textContent = '⏹️';
+      document.getElementById('recordBtnText').textContent = '停止並打分';
+
+      document.getElementById('recordingStatusBox').classList.remove('hidden');
+      const liveEl = document.getElementById('liveTranscriptText');
+      liveEl.textContent = '請對著麥克風大聲讀出古詩...';
+      liveEl.className = 'text-stone-400';
+
+      document.getElementById('playStudentAudioBtn').classList.add('hidden');
+      document.getElementById('resetBtn').classList.add('hidden');
+    }
+
+    function stopRecording(shouldGrade = true) {
+      isRecording = false;
+
+      if (recognition) {
+        try {
+          recognition.stop();
+        } catch (e) {}
+      }
+
+      if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+        try {
+          mediaRecorder.stop();
+        } catch (e) {}
+      }
+
+      // 恢復按鈕外觀
+      const recordBtn = document.getElementById('recordBtn');
+      recordBtn.className = 'flex items-center gap-3 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 active:scale-95 text-white px-7 py-4 rounded-full font-extrabold text-lg sm:text-xl shadow-lg shadow-orange-500/30 transition';
+      document.getElementById('recordBtnIcon').textContent = '🎙️';
+      document.getElementById('recordBtnText').textContent = '再讀一次';
+      document.getElementById('recordingStatusBox').classList.add('hidden');
+
+      if (shouldGrade) {
+        // 稍微延遲 350ms 確保最後一個字的語音辨識結果已收回
+        setTimeout(() => {
+          const rawSpoken = (finalTranscript + interimTranscript).trim();
+          gradeRecitation(rawSpoken);
+        }, 350);
+      }
+    }
+
+    function playStudentRecording() {
+      if (!studentAudioUrl) return;
+      stopDemoAudio();
+      const player = document.getElementById('studentAudioPlayer');
+      const btnText = document.getElementById('playStudentAudioText');
+
+      if (!player.paused) {
+        player.pause();
+        player.currentTime = 0;
+        btnText.textContent = '聽聽我的錄音';
+        return;
+      }
+
+      player.src = studentAudioUrl;
+      player.onended = () => {
+        btnText.textContent = '聽聽我的錄音';
+      };
+      player.play();
+      btnText.textContent = '正在回放...';
+    }
+
+    function resetPractice(showMsg = true) {
+      if (isRecording) stopRecording(false);
+      stopDemoAudio();
+      renderPoemContent(null);
+
+      document.getElementById('resultSection').classList.add('hidden');
+      document.getElementById('wrongCharHint').classList.add('hidden');
+      document.getElementById('resetBtn').classList.add('hidden');
+      document.getElementById('playStudentAudioBtn').classList.add('hidden');
+      document.getElementById('recordBtnText').textContent = '開始朗讀錄音';
+
+      if (showMsg) {
+        showToast('已重置，準備好就可以開始朗讀囉！', 'info');
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 7. 智慧繁簡對齊與 100 分制評分演算法（LCS 最長公共子序列）
+     * =========================================================================
+     */
+    function gradeRecitation(rawSpokenText) {
+      const poem = POEMS_DB[currentPoemIndex];
+
+      // 取得詩詞正文的所有漢字陣列
+      const targetChars = [];
+      poem.lines.forEach(line => {
+        line.forEach(item => {
+          if (!item.isPunct) {
+            targetChars.push(item.char);
+          }
+        });
+      });
+
+      const totalCount = targetChars.length;
+      const targetSimp = targetChars.map(c => TRAD_TO_SIMP[c] || c);
+
+      // 清理小朋友說出的文字並轉為簡體進行比對
+      let spokenClean = cleanChineseOnly(rawSpokenText);
+      let spokenSimp = toSimplified(spokenClean).split('');
+
+      // 若小朋友貼心地連「題目」或「作者」一起朗讀了，自動在開頭過濾掉，避免對齊偏移！
+      const titleSimp = toSimplified(poem.title.map(t => t.char).join(''));
+      const authorSimp = toSimplified(poem.author.map(a => a.char).join(''));
+      let spokenStr = spokenSimp.join('');
+
+      if (spokenStr.startsWith(titleSimp + authorSimp)) {
+        spokenStr = spokenStr.slice((titleSimp + authorSimp).length);
+      } else if (spokenStr.startsWith(titleSimp)) {
+        spokenStr = spokenStr.slice(titleSimp.length);
+        if (spokenStr.startsWith(authorSimp)) {
+          spokenStr = spokenStr.slice(authorSimp.length);
+        }
+      }
+      spokenSimp = spokenStr.split('');
+
+      // 使用動態規劃計算最長公共子序列 (LCS)，精準找出每個標準字是否被正確讀出
+      const m = targetSimp.length;
+      const n = spokenSimp.length;
+      const dp = Array.from({ length: m + 1 }, () => Array(n + 1).fill(0));
+
+      for (let i = 1; i <= m; i++) {
+        for (let j = 1; j <= n; j++) {
+          if (targetSimp[i - 1] === spokenSimp[j - 1]) {
+            dp[i][j] = dp[i - 1][j - 1] + 1;
+          } else {
+            dp[i][j] = Math.max(dp[i - 1][j], dp[i][j - 1]);
+          }
+        }
+      }
+
+      // 回溯標記哪些字讀對了 (true = 正確, false = 漏讀或讀錯)
+      const charMatched = Array(m).fill(false);
+      let i = m, j = n;
+      while (i > 0 && j > 0) {
+        if (targetSimp[i - 1] === spokenSimp[j - 1]) {
+          charMatched[i - 1] = true;
+          i--;
+          j--;
+        } else if (dp[i - 1][j] >= dp[i][j - 1]) {
+          i--;
+        } else {
+          j--;
+        }
+      }
+
+      const correctCount = charMatched.filter(Boolean).length;
+      const score = Math.round((correctCount / totalCount) * 100);
+
+      // 更新詩詞卡片上的紅綠字標示
+      renderPoemContent(charMatched);
+
+      // 若有錯字，顯示點讀提示
+      if (correctCount < totalCount) {
+        document.getElementById('wrongCharHint').classList.remove('hidden');
+      }
+
+      // 顯示成績單與老師鼓勵評語
+      displayScoreReport(score, correctCount, totalCount, rawSpokenText);
+    }
+
+    function displayScoreReport(score, correctCount, totalCount, rawSpokenText) {
+      const resultSec = document.getElementById('resultSection');
+      resultSec.classList.remove('hidden');
+      document.getElementById('resetBtn').classList.remove('hidden');
+      document.getElementById('resetBtn').classList.add('flex');
+
+      // 數字跳動動畫
+      const scoreEl = document.getElementById('scoreNumber');
+      let currentDisplay = 0;
+      const step = Math.max(1, Math.ceil(score / 20));
+      const timer = setInterval(() => {
+        currentDisplay += step;
+        if (currentDisplay >= score) {
+          currentDisplay = score;
+          clearInterval(timer);
+        }
+        scoreEl.textContent = currentDisplay;
+      }, 25);
+
+      // 星星與老師評語分級
+      const starEl = document.getElementById('starRating');
+      const titleEl = document.getElementById('teacherCommentTitle');
+      const detailEl = document.getElementById('teacherCommentDetail');
+
+      if (score === 100) {
+        starEl.textContent = '⭐⭐⭐🏆';
+        titleEl.textContent = '滿分100！超級厲害的小小朗誦家！';
+        detailEl.textContent = '每一個字都咬字清晰、標準流利，老師為你驕傲！';
+        scoreEl.className = 'text-4xl sm:text-5xl font-black text-emerald-600';
+      } else if (score >= 85) {
+        starEl.textContent = '⭐⭐⭐';
+        titleEl.textContent = '太棒了！非常標準喔！';
+        detailEl.textContent = `全詩共 ${totalCount} 個字，你讀對了 ${correctCount} 個字！再把紅色標示的字練習一下就滿分啦！`;
+        scoreEl.className = 'text-4xl sm:text-5xl font-black text-emerald-600';
+      } else if (score >= 60) {
+        starEl.textContent = '⭐⭐';
+        titleEl.textContent = '很不錯喔，繼續加油！';
+        detailEl.textContent = `你已經讀對了 ${correctCount} 個字。可以先點「慢速跟讀」聽聽看，特別注意紅色虛線框的字詞喔！`;
+        scoreEl.className = 'text-4xl sm:text-5xl font-black text-amber-500';
+      } else {
+        starEl.textContent = '⭐';
+        titleEl.textContent = '勇敢開口就是最棒的開始！';
+        detailEl.textContent = '是不是聲音太小或讀得太快了呢？試著靠近麥克風，跟著範讀慢慢再試一次吧！';
+        scoreEl.className = 'text-4xl sm:text-5xl font-black text-orange-500';
+      }
+
+      document.getElementById('accuracyRatioBadge').textContent = `正確 ${correctCount} / ${totalCount} 字`;
+      const displaySpoken = rawSpokenText ? toTraditional(rawSpokenText) : '（未偵測到清晰的語音，請再試一次）';
+      document.getElementById('finalRecognizedText').textContent = displaySpoken;
+
+      // 平滑捲動到成績單
+      resultSec.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  </script>
+</body>
+</html>
